@@ -1,0 +1,15 @@
+spark.sql.extensions=org.apache.iceberg.spark.extensions.IcebergSparkSessionExtensions
+
+spark.sql.catalog.lakehouse=org.apache.iceberg.spark.SparkCatalog
+spark.sql.catalog.lakehouse.type=jdbc
+spark.sql.catalog.lakehouse.uri=jdbc:postgresql://postgres-catalog:5432/${POSTGRES_DB}
+spark.sql.catalog.lakehouse.jdbc.user=${POSTGRES_USER}
+spark.sql.catalog.lakehouse.jdbc.password=${POSTGRES_PASSWORD}
+
+spark.sql.catalog.lakehouse.warehouse=s3a://warehouse/
+
+spark.hadoop.fs.s3a.endpoint=http://minio:9000
+spark.hadoop.fs.s3a.access.key=${MINIO_ROOT_USER}
+spark.hadoop.fs.s3a.secret.key=${MINIO_ROOT_PASSWORD}
+spark.hadoop.fs.s3a.path.style.access=true
+spark.hadoop.fs.s3a.connection.ssl.enabled=false
