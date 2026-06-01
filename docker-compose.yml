@@ -1,51 +1,27 @@
 services:
-  # ---------------------------------------------------------
-  # 1. Camada de Armazenamento Bruto (MinIO Legado)
-  # ---------------------------------------------------------
+  # MinIO (Armazenamento Bruto ou Data Lake)
   minio-legado:
     image: minio/minio:latest
     container_name: minio-storage-legado
-    # labels:
-    #   - "traefik.enable=true"
-
-    #   # --- MinIO API ---
-    #   - "traefik.http.routers.minio-api-legado.rule=Host(`minio-legado-api.ajvale.com.br`)"
-    #   - "traefik.http.routers.minio-api-legado.entrypoints=websecure"
-    #   - "traefik.http.routers.minio-api-legado.tls.certresolver=myresolver"
-    #   - "traefik.http.routers.minio-api-legado.service=minio-api-legado-svc"
-    #   - "traefik.http.services.minio-api-legado-svc.loadbalancer.server.port=9000"
-
-    #   # --- MinIO Console ---
-    #   # Troquei o nome da rota de "iceberg" para "console" por coerência
-    #   - "traefik.http.routers.minio-console-legado.rule=Host(`minio-console-legado.ajvale.com.br`)"
-    #   - "traefik.http.routers.minio-console-legado.entrypoints=websecure"
-    #   - "traefik.http.routers.minio-console-legado.tls.certresolver=myresolver"
-    #   - "traefik.http.routers.minio-console-legado.service=minio-console-legado-svc"
-    #   - "traefik.http.services.minio-console-legado-svc.loadbalancer.server.port=9001"
-
     env_file:
       - .env
     ports:
       - "9020:9000"
-      - "9001:9001"
+      - "9002:9001"
     environment:
       - MINIO_ROOT_USER=${MINIO_ROOT_USER}
       - MINIO_ROOT_PASSWORD=${MINIO_ROOT_PASSWORD}
     command: server /data --console-address ":9001"
     volumes:
       - minio_legado_data:/data
-    # networks:
-    #   - web
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:9020/minio/health/live"]
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
       interval: 30s
       timeout: 20s
       retries: 3
     profiles: [infra]
 
-  # ---------------------------------------------------------
-  # 2. Camada de Inicialização do MinIO (Legado)
-  # ---------------------------------------------------------
+  # Camada de Inicialização do MinIO
   minio-init-legado:
     image: minio/mc
     container_name: minio-init-legado
@@ -54,20 +30,18 @@ services:
     depends_on:
       minio-legado:
         condition: service_started
-    # networks:
-    #   - web
     entrypoint: >
       /bin/sh -c "
-      mc alias set myminio http://localhost:9020 ${MINIO_ROOT_USER} ${MINIO_ROOT_PASSWORD} &&
-      mc mb myminio/landingzone || echo 'Bucket landingzone já existe' &&
-      mc mb myminio/legado-silver || echo 'Bucket legado-silver já existe' &&
+      mc alias set myminio http://minio-legado:9000 ${MINIO_ROOT_USER} ${MINIO_ROOT_PASSWORD} &&
+      mc mb myminio/landing || echo 'Bucket já existe' &&
+      mc mb myminio/bronze || echo 'Bucket landingzone já existe' &&
+      mc mb myminio/silver || echo 'Bucket landingzone já existe' &&
+      mc mb myminio/gold || echo 'Bucket landingzone já existe' &&
       exit 0
       "
     profiles: [infra]
 
-  # ---------------------------------------------------------
-  # 3. POSTGRES (Data Warehouse Onde o Gargalo Ocorre)
-  # ---------------------------------------------------------
+  # POSTGRES (Data Warehouse)
   postgres-dw-legado:
     image: postgres:15-alpine
     container_name: postgres-dw-legado
@@ -79,12 +53,8 @@ services:
       - POSTGRES_USER=${POSTGRES_USER}
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
       - POSTGRES_DB=${POSTGRES_DB}
-    # ⚠️ CRUCIAL: Aumenta a memória RAM compartilhada para o banco não travar no INSERT massivo
-    shm_size: 1g 
     volumes:
       - postgres_legado_data:/var/lib/postgresql/data
-    # networks:
-    #   - web
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $POSTGRES_USER -d $POSTGRES_DB"]
       interval: 10s
@@ -92,39 +62,38 @@ services:
       retries: 5
     profiles: [infra]
 
-  # ---------------------------------------------------------
-  # 4. SPARK + JUPYTER (O Motor de ETL)
-  # ---------------------------------------------------------
-  # spark-legado:
-  #   image: jupyter/pyspark-notebook:spark-3.5.0
-  #   container_name: spark-notebook-legado
-  #   labels:
-  #     - "traefik.enable=true"
-  #     # --- Jupyter Notebook Web ---
-  #     - "traefik.http.routers.spark-legado.rule=Host(`notebook.ajvale.com.br`)"
-  #     - "traefik.http.routers.spark-legado.entrypoints=websecure"
-  #     - "traefik.http.routers.spark-legado.tls.certresolver=myresolver"
-  #     - "traefik.http.routers.spark-legado.service=spark-legado-svc"
-  #     - "traefik.http.services.spark-legado-svc.loadbalancer.server.port=8888"
-  #   depends_on:
-  #     postgres-dw-legado:
-  #       condition: service_healthy
-  #     minio-legado:
-  #       condition: service_healthy
-  #   ports:
-  #     - "8889:8888"
-  #   environment:
-  #     JUPYTER_ENABLE_LAB: "yes"
-  #   volumes:
-  #     # Isola os notebooks legados em uma pasta própria
-  #     - ./notebooks_legado:/home/jovyan/work
-  #   networks:
-  #     - web
-  #   profiles: [backend]
+  superset:
+    build: 
+      context: .
+      dockerfile: Dockerfile.superset 
+    container_name: superset
+    ports:
+      - "8088:8088"
+    environment:
+      - SUPERSET_SECRET_KEY=uma_chave_secreta_gigante_para_o_meu_tcc_2026_legado_12345
+    depends_on:
+      - postgres-dw-legado 
+    command:
+      - sh
+      - -c
+      - |
+        superset db upgrade
+        superset fab create-admin \
+          --username admin \
+          --firstname Admin \
+          --lastname User \
+          --email admin@local \
+          --password admin || true
+        superset init
+        superset run -p 8088 -h 0.0.0.0 --with-threads
 
-# networks:
-#   web:
-#     external: true
+    profiles: [infra]
+    
+
+
+networks:
+  web:
+    external: true
 
 volumes:
   minio_legado_data:
