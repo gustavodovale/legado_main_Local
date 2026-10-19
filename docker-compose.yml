@@ -1,19 +1,27 @@
+# Proposta de docker-compose.yml para o repositório do LEGADO.
+# Não testei com o Docker. Os limites (cpus/mem_limit) e os parâmetros do PostgreSQL
+# são ponto de partida: confirme com `docker stats` no teste do 10x.
+# Perfis: infra = MinIO + PostgreSQL DW | etl = Spark | bi = Superset
+
 services:
-  # MinIO (Armazenamento Bruto ou Data Lake)
+  # MinIO (Data Lake)
   minio-legado:
-    image: minio/minio:latest
+    # RELEASE.2025-09-07T16-13-09Z (mesmo digest do Lakehouse)
+    image: minio/minio@sha256:14cea493d9a34af32f524e538b8346cf79f3321eff8e708c1e2960462bd8936e
     container_name: minio-storage-legado
     env_file:
       - .env
     ports:
       - "9020:9000"
-      - "9002:9001"
+      - "9003:9001"
     environment:
       - MINIO_ROOT_USER=${MINIO_ROOT_USER}
       - MINIO_ROOT_PASSWORD=${MINIO_ROOT_PASSWORD}
     command: server /data --console-address ":9001"
     volumes:
       - minio_legado_data:/data
+    cpus: 2
+    mem_limit: 1g          # igual ao MinIO do Lakehouse
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
       interval: 30s
@@ -21,9 +29,10 @@ services:
       retries: 3
     profiles: [infra]
 
-  # Camada de Inicialização do MinIO
+  # Criação dos buckets
   minio-init-legado:
-    image: minio/mc
+    # mc RELEASE.2025-08-13T08-35-41Z (mesmo digest do Lakehouse)
+    image: minio/mc@sha256:a7fe349ef4bd8521fb8497f55c6042871b2ae640607cf99d9bede5e9bdf11727
     container_name: minio-init-legado
     env_file:
       - .env
@@ -33,17 +42,17 @@ services:
     entrypoint: >
       /bin/sh -c "
       mc alias set myminio http://minio-legado:9000 ${MINIO_ROOT_USER} ${MINIO_ROOT_PASSWORD} &&
-      mc mb myminio/landing || echo 'Bucket já existe' &&
-      mc mb myminio/bronze || echo 'Bucket landingzone já existe' &&
-      mc mb myminio/silver || echo 'Bucket landingzone já existe' &&
-      mc mb myminio/gold || echo 'Bucket landingzone já existe' &&
+      mc mb myminio/landing || echo 'Bucket landing já existe' &&
+      mc mb myminio/bronze || echo 'Bucket bronze já existe' &&
+      mc mb myminio/silver || echo 'Bucket silver já existe' &&
+      mc mb myminio/gold || echo 'Bucket gold já existe' &&
       exit 0
       "
     profiles: [infra]
 
-  # POSTGRES (Data Warehouse)
+  # PostgreSQL (Data Warehouse): motor de consulta desta arquitetura
   postgres-dw-legado:
-    image: postgres:15-alpine
+    image: postgres:15.17-alpine
     container_name: postgres-dw-legado
     ports:
       - "5437:5432"
@@ -53,26 +62,65 @@ services:
       - POSTGRES_USER=${POSTGRES_USER}
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
       - POSTGRES_DB=${POSTGRES_DB}
+    # Parâmetros: registrar todos na metodologia (tabela do ambiente ou apêndice).
+    # shared_buffers ~ 25% do limite do contêiner (regra prática da documentação do PostgreSQL).
+    command: >
+      postgres
+      -c shared_buffers=1GB
+      -c effective_cache_size=3GB
+      -c work_mem=64MB
+      -c maintenance_work_mem=512MB
+      -c max_worker_processes=8
+      -c max_parallel_workers=8
+      -c max_parallel_workers_per_gather=4
     volumes:
       - postgres_legado_data:/var/lib/postgresql/data
+    cpus: 4                # usar o mesmo valor do Trino no Lakehouse
+    mem_limit: 5g          # usar o mesmo valor do Trino no Lakehouse
+    shm_size: 1g           # o PostgreSQL usa /dev/shm; o padrão do Docker (64 MB) é pequeno
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $POSTGRES_USER -d $POSTGRES_DB"]
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 10s
       timeout: 5s
       retries: 5
     profiles: [infra]
 
-  superset:
-    build: 
+  # Spark (PySpark) em contêiner: mesma imagem e mesmos limites do Lakehouse
+  spark:
+    build:
       context: .
-      dockerfile: Dockerfile.superset 
+      dockerfile: Dockerfile.spark
+    container_name: spark
+    env_file:
+      - .env
+    ports:
+      - "8888:8888"   # Jupyter
+      - "4050:4050"   # interface do Spark
+    volumes:
+      - ./notebooks:/workspace/notebooks
+      - spark_tmp:/tmp/spark
+    working_dir: /workspace/notebooks
+    cpus: 4
+    mem_limit: 5g
+    depends_on:
+      postgres-dw-legado:
+        condition: service_healthy
+      minio-legado:
+        condition: service_started
+    profiles: [etl]
+
+  # Superset: só para visualizar (fora das medições)
+  superset:
+    build:
+      context: .
+      dockerfile: Dockerfile.superset
     container_name: superset
     ports:
       - "8088:8088"
     environment:
-      - SUPERSET_SECRET_KEY=uma_chave_secreta_gigante_para_o_meu_tcc_2026_legado_12345
+      - SUPERSET_SECRET_KEY=${SUPERSET_SECRET_KEY}
     depends_on:
-      - postgres-dw-legado 
+      - postgres-dw-legado
     command:
       - sh
       - -c
@@ -86,15 +134,9 @@ services:
           --password admin || true
         superset init
         superset run -p 8088 -h 0.0.0.0 --with-threads
-
-    profiles: [infra]
-    
-
-
-networks:
-  web:
-    external: true
+    profiles: [bi]
 
 volumes:
   minio_legado_data:
   postgres_legado_data:
+  spark_tmp:

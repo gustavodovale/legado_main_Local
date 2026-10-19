@@ -3,3 +3,4 @@
 /notebooks/data/bronze/MICRODADOS_ENEM_2023.csv
 /.env
 /spark/spark-defaults.conf
+indices_dw.sql
