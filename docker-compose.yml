@@ -20,13 +20,13 @@ services:
     command: server /data --console-address ":9001"
     volumes:
       - minio_legado_data:/data
-    cpus: 2
-    mem_limit: 1g          # igual ao MinIO do Lakehouse
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
       interval: 30s
       timeout: 20s
       retries: 3
+    cpus: 2
+    mem_limit: 1536m
     profiles: [infra]
 
   # Criação dos buckets

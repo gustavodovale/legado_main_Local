@@ -1,6 +1,11 @@
 /.venv
 /jars
-/notebooks/data/bronze/MICRODADOS_ENEM_2023.csv
+/notebooks/data/MICRODADOS_ENEM_2023*.csv
 /.env
 /spark/spark-defaults.conf
 indices_dw.sql
+reg_dw_1x
+reg_dw_2x
+tempos_etl.csv
+tempos_etl-checkpoint.csv
+construcao_indice.md
