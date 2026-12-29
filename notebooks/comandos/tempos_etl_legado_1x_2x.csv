@@ -1,0 +1,67 @@
+data_hora,arquitetura,escala,execucao,etapa,segundos
+2026-11-21T13:26:02,legado,1x,1,1 - Envio do CSV original para a Landing,4.27
+2026-11-21T13:26:45,legado,1x,1,2 - Conversão da Landing para a Bronze,31.69
+2026-11-21T13:26:53,legado,1x,1,4 - Criação das dimensões derivadas da Bronze,3.29
+2026-11-21T13:26:58,legado,1x,1,5 - Criação das dimensões estáticas (parte 1),5.2
+2026-11-21T13:27:15,legado,1x,1,5 - Criação das dimensões estáticas (parte 2),5.29
+2026-11-21T13:27:51,legado,1x,1,3 - Tratamento da Silver,25.85
+2026-11-21T13:28:24,legado,1x,1,6 - Criação da tabela fato no Gold,19.27
+2026-11-21T13:29:46,legado,1x,1,7 - Cópia do Gold para o PostgreSQL por JDBC,78.03
+2026-11-21T10:33:03-03:00,legado,1x,1,8 - Criação da chave primária no PostgreSQL,3.66
+2026-11-21T10:33:36-03:00,legado,1x,1,ANALYZE (fora da contagem de etapas),1.20
+
+2026-11-21T13:36:48,legado,1x,2,1 - Envio do CSV original para a Landing,3.73
+2026-11-21T13:37:31,legado,1x,2,2 - Conversão da Landing para a Bronze,29.49
+2026-11-21T13:37:37,legado,1x,2,4 - Criação das dimensões derivadas da Bronze,3.18
+2026-11-21T13:37:43,legado,1x,2,5 - Criação das dimensões estáticas (parte 1),5.78
+2026-11-21T13:37:51,legado,1x,2,5 - Criação das dimensões estáticas (parte 2),5.43
+2026-11-21T13:38:20,legado,1x,2,3 - Tratamento da Silver,26.73
+2026-11-21T13:38:57,legado,1x,2,6 - Criação da tabela fato no Gold,24.34
+2026-11-21T13:47:25,legado,1x,2,7 - Cópia do Gold para o PostgreSQL por JDBC,86.78
+2026-11-21T10:48:13-03:00,legado,1x,2,8 - Criação da chave primária no PostgreSQL,4.48
+2026-11-21T10:48:27-03:00,legado,1x,2,ANALYZE (fora da contagem de etapas),1.06
+
+2026-11-21T13:50:15,legado,1x,3,1 - Envio do CSV original para a Landing,3.32
+2026-11-21T13:50:47,legado,1x,3,2 - Conversão da Landing para a Bronze,28.98
+2026-11-21T13:50:55,legado,1x,3,4 - Criação das dimensões derivadas da Bronze,2.96
+2026-11-21T13:51:00,legado,1x,3,5 - Criação das dimensões estáticas (parte 1),5.11
+2026-11-21T13:51:07,legado,1x,3,5 - Criação das dimensões estáticas (parte 2),5.22
+2026-11-21T13:51:37,legado,1x,3,3 - Tratamento da Silver,26.82
+2026-11-21T13:52:04,legado,1x,3,6 - Criação da tabela fato no Gold,23.27
+2026-11-21T13:53:27,legado,1x,3,7 - Cópia do Gold para o PostgreSQL por JDBC,78.03
+2026-11-21T10:54:26-03:00,legado,1x,3,8 - Criação da chave primária no PostgreSQL,4.41
+2026-11-21T10:55:01-03:00,legado,1x,3,ANALYZE (fora da contagem de etapas),1.13
+
+2026-11-21T14:22:53,legado,2x,1,1 - Envio do CSV original para a Landing,6.76
+2026-11-21T14:23:52,legado,2x,1,2 - Conversão da Landing para a Bronze,50.19
+2026-11-21T14:24:28,legado,2x,1,4 - Criação das dimensões derivadas da Bronze,3.68
+2026-11-21T14:24:33,legado,2x,1,5 - Criação das dimensões estáticas (parte 1),5.45
+2026-11-21T14:24:51,legado,2x,1,5 - Criação das dimensões estáticas (parte 2),5.24
+2026-11-21T14:25:43,legado,2x,1,3 - Tratamento da Silver,47.17
+2026-11-21T14:26:59,legado,2x,1,6 - Criação da tabela fato no Gold,37.79
+2026-11-21T14:29:41,legado,2x,1,7 - Cópia do Gold para o PostgreSQL por JDBC,153.8
+2026-11-21T11:32:41-03:00,legado,2x,1,8 - Criação da chave primária no PostgreSQL,10.57
+2026-11-21T11:32:55-03:00,legado,2x,1,ANALYZE (fora da contagem de etapas),1.35
+
+2026-11-21T14:39:50,legado,2x,2,1 - Envio do CSV original para a Landing,7.13
+2026-11-21T14:40:50,legado,2x,2,2 - Conversão da Landing para a Bronze,54.15
+2026-11-21T14:40:57,legado,2x,2,4 - Criação das dimensões derivadas da Bronze,3.61
+2026-11-21T14:41:02,legado,2x,2,5 - Criação das dimensões estáticas (parte 1),5.29
+2026-11-21T14:41:11,legado,2x,2,5 - Criação das dimensões estáticas (parte 2),5.39
+2026-11-21T14:42:10,legado,2x,2,3 - Tratamento da Silver,48.4
+2026-11-21T14:42:53,legado,2x,2,6 - Criação da tabela fato no Gold,38.85
+2026-11-21T14:45:36,legado,2x,2,7 - Cópia do Gold para o PostgreSQL por JDBC,158.1
+2026-11-21T11:46:31-03:00,legado,2x,2,8 - Criação da chave primária no PostgreSQL,11.30
+2026-11-21T11:46:45-03:00,legado,2x,2,ANALYZE (fora da contagem de etapas),1.39
+
+2026-11-21T14:50:05,legado,2x,3,1 - Envio do CSV original para a Landing,6.69
+2026-11-21T14:51:11,legado,2x,3,2 - Conversão da Landing para a Bronze,53.01
+2026-11-21T14:51:20,legado,2x,3,4 - Criação das dimensões derivadas da Bronze,3.43
+2026-11-21T14:51:25,legado,2x,3,5 - Criação das dimensões estáticas (parte 1),5.09
+2026-11-21T14:51:32,legado,2x,3,5 - Criação das dimensões estáticas (parte 2),5.26
+2026-11-21T14:52:28,legado,2x,3,3 - Tratamento da Silver,46.83
+2026-11-21T14:53:10,legado,2x,3,6 - Criação da tabela fato no Gold,38.56
+2026-11-21T15:05:32,legado,2x,3,7 - Cópia do Gold para o PostgreSQL por JDBC,166.34
+2026-11-21T12:06:41-03:00,legado,2x,3,8 - Criação da chave primária no PostgreSQL,12.09
+2026-11-21T12:06:51-03:00,legado,2x,3,ANALYZE (fora da contagem de etapas),1.32
+
